@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard - Coastline Rentals</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header><div class="brand">Coastline Rentals</div><nav></nav></header>
+  <main>
+    <h1>Dashboard</h1>
+    <p class="lead" id="lead"></p>
+    <div class="grid" id="stats"></div>
+    <div class="card">
+      <h2>Fleet</h2>
+      <table>
+        <thead><tr><th>Plate</th><th>Model</th><th>Category</th><th>Daily rate</th><th>Status</th></tr></thead>
+        <tbody id="fleet"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const me = await loadShell("dashboard");
+      if (!me) return;
+      document.getElementById("lead").textContent = me.role === "customer"
+        ? "Your rentals at a glance. Book a vehicle from My bookings."
+        : "Counter activity across all branches.";
+      const d = await api("GET", "/api/dashboard");
+      const tiles = [["Available vehicles", d.available], ["Reserved", d.reserved], ["Active rentals", d.active], ["Awaiting close", d.returned], ["Closed", d.closed]];
+      document.getElementById("stats").innerHTML = tiles
+        .map(([label, value]) => `<div class="card"><div class="stat">${value}</div><div class="stat-label">${label}</div></div>`).join("");
+      const vehicles = await api("GET", "/api/vehicles");
+      document.getElementById("fleet").innerHTML = vehicles
+        .map(v => `<tr><td>${escapeHtml(v.plate)}</td><td>${escapeHtml(v.model)}</td><td>${v.category}</td><td>&pound;${v.dailyRate.toFixed(2)}</td><td>${badge(v.status)}</td></tr>`).join("");
+    })();
+  </script>
+</body>
+</html>

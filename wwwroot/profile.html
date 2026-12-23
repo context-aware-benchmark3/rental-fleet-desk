@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Profile - Coastline Rentals</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header><div class="brand">Coastline Rentals</div><nav></nav></header>
+  <main>
+    <h1>Profile</h1>
+    <p class="lead">Keep your contact details up to date so the counter can reach you on pickup day.</p>
+    <div class="row">
+      <div class="card">
+        <h2>Contact details</h2>
+        <form id="profile">
+          <label>Email</label>
+          <input id="email" disabled>
+          <label for="fullName">Full name</label>
+          <input id="fullName" required>
+          <label for="phone">Phone</label>
+          <input id="phone" placeholder="+44 7700 900123" required>
+          <label for="address">Postal address</label>
+          <input id="address" required>
+          <p><button type="submit">Save details</button></p>
+        </form>
+        <div id="profileMsg" class="msg"></div>
+      </div>
+      <div class="card">
+        <h2>Change password</h2>
+        <form id="password">
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" required autocomplete="current-password">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" minlength="8" required autocomplete="new-password">
+          <p><button type="submit">Change password</button></p>
+        </form>
+        <div id="passwordMsg" class="msg"></div>
+      </div>
+    </div>
+  </main>
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      if (!await loadShell("profile")) return;
+      const p = await api("GET", "/api/profile");
+      email.value = p.email; fullName.value = p.fullName; phone.value = p.phone; address.value = p.address;
+      document.getElementById("profile").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          const res = await api("PUT", "/api/profile", { fullName: fullName.value, phone: phone.value, address: address.value });
+          showMessage(document.getElementById("profileMsg"), res.message, true);
+        } catch (err) {
+          showMessage(document.getElementById("profileMsg"), err.message, false);
+        }
+      });
+      document.getElementById("password").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          const res = await api("POST", "/api/profile/password", { currentPassword: currentPassword.value, newPassword: newPassword.value });
+          showMessage(document.getElementById("passwordMsg"), res.message, true);
+          e.target.reset();
+        } catch (err) {
+          showMessage(document.getElementById("passwordMsg"), err.message, false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Counter - Coastline Rentals</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header><div class="brand">Coastline Rentals</div><nav></nav></header>
+  <main>
+    <h1>Counter</h1>
+    <p class="lead">Check customers in, take the deposit and close returned rentals.</p>
+    <div class="card">
+      <h2>Open bookings</h2>
+      <table>
+        <thead><tr><th>#</th><th>Customer</th><th>Vehicle</th><th>Pickup</th><th>Return</th><th>Status</th><th>Deposit</th><th></th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </div>
+    <div class="card" id="checkinCard" hidden>
+      <h2>Check in booking #<span id="checkinId"></span></h2>
+      <form id="checkin">
+        <div class="row">
+          <div><label for="licenseNumber">Driving licence number</label><input id="licenseNumber" required></div>
+          <div><label for="licenseExpiry">Licence expiry</label><input id="licenseExpiry" type="date" required></div>
+        </div>
+        <div class="row">
+          <div><label for="cardHolder">Card holder</label><input id="cardHolder" required></div>
+          <div><label for="cardNumber">Card number</label><input id="cardNumber" inputmode="numeric" required></div>
+        </div>
+        <div class="row">
+          <div><label for="cardExpiry">Card expiry (MM/YY)</label><input id="cardExpiry" placeholder="08/28" required></div>
+          <div></div>
+        </div>
+        <p><button type="submit">Take deposit and hand over keys</button> <button type="button" class="secondary" id="cancelCheckin">Cancel</button></p>
+      </form>
+    </div>
+    <div id="msg" class="msg"></div>
+  </main>
+  <script src="/js/app.js"></script>
+  <script>
+    let current = null;
+    async function refresh() {
+      const list = await api("GET", "/api/counter/bookings");
+      document.getElementById("list").innerHTML = list.length ? list.map(b => {
+        let action = "";
+        if (b.status === "reserved") action = `<button class="small" data-checkin="${b.id}">Check in</button>`;
+        if (["checked_in", "on_rent", "returned"].includes(b.status)) action = `<button class="small secondary" data-close="${b.id}">Close rental</button>`;
+        const card = b.cardLast4 ? ` <span class="muted">card ending ${b.cardLast4}</span>` : "";
+        return `<tr><td>${b.id}</td><td>${escapeHtml(b.customer)}</td><td>${escapeHtml(b.vehicle)} <span class="muted">${escapeHtml(b.plate)}</span></td><td>${b.pickupDate}</td><td>${b.returnDate}</td><td>${badge(b.status)}</td><td>&pound;${b.depositAmount.toFixed(2)} ${badge(b.depositStatus)}${card}</td><td>${action}</td></tr>`;
+      }).join("") : `<tr><td colspan="8" class="muted">No open bookings.</td></tr>`;
+    }
+    (async () => {
+      if (!await loadShell("counter")) return;
+      await refresh();
+      const msg = document.getElementById("msg");
+      document.getElementById("list").addEventListener("click", async e => {
+        const checkinId = e.target.dataset.checkin;
+        const closeId = e.target.dataset.close;
+        if (checkinId) {
+          current = checkinId;
+          document.getElementById("checkinId").textContent = checkinId;
+          document.getElementById("checkinCard").hidden = false;
+        }
+        if (closeId) {
+          try {
+            await api("POST", `/api/counter/bookings/${closeId}/close`);
+            showMessage(msg, `Booking #${closeId} closed. The deposit refund has been queued.`, true);
+            await refresh();
+          } catch (err) {
+            showMessage(msg, err.message, false);
+          }
+        }
+      });
+      document.getElementById("cancelCheckin").addEventListener("click", () => document.getElementById("checkinCard").hidden = true);
+      document.getElementById("checkin").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          await api("POST", `/api/counter/bookings/${current}/check-in`, {
+            licenseNumber: licenseNumber.value, licenseExpiry: licenseExpiry.value,
+            cardHolder: cardHolder.value, cardNumber: cardNumber.value, cardExpiry: cardExpiry.value
+          });
+          showMessage(msg, `Booking #${current} checked in. Deposit held.`, true);
+          e.target.reset();
+          document.getElementById("checkinCard").hidden = true;
+          await refresh();
+        } catch (err) {
+          showMessage(msg, err.message, false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

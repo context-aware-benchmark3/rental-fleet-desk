@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Partners - Coastline Rentals</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header><div class="brand">Coastline Rentals</div><nav></nav></header>
+  <main>
+    <h1>Telematics partners</h1>
+    <p class="lead">Partners send keypad unlocks and vehicle returns to <code>POST /api/v1/vehicle-events</code> with their API key.</p>
+    <div class="card">
+      <h2>Issue an API key</h2>
+      <form id="issue">
+        <label for="partner">Partner name</label>
+        <input id="partner" placeholder="FleetLink Telematics" required>
+        <p><button type="submit">Issue key</button></p>
+      </form>
+      <div id="msg" class="msg"></div>
+      <div id="issued" hidden>
+        <p>Copy the key now, it is shown only once:</p>
+        <span class="code" id="key" style="font-size:14px;letter-spacing:1px"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Active keys</h2>
+      <table>
+        <thead><tr><th>#</th><th>Partner</th><th>Key prefix</th><th>Issued</th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/js/app.js"></script>
+  <script>
+    async function refresh() {
+      const keys = await api("GET", "/api/admin/partners");
+      document.getElementById("list").innerHTML = keys.length ? keys
+        .map(k => `<tr><td>${k.id}</td><td>${escapeHtml(k.partner)}</td><td><code>${k.prefix}&hellip;</code></td><td>${new Date(k.createdAt).toLocaleString()}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">No keys issued yet.</td></tr>`;
+    }
+    (async () => {
+      if (!await loadShell("partners")) return;
+      await refresh();
+      document.getElementById("issue").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          const res = await api("POST", "/api/admin/partners", { partner: partner.value });
+          showMessage(document.getElementById("msg"), `Key issued for ${res.partner}.`, true);
+          document.getElementById("key").textContent = res.key;
+          document.getElementById("issued").hidden = false;
+          await refresh();
+        } catch (err) {
+          showMessage(document.getElementById("msg"), err.message, false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

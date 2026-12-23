@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sign in - Coastline Rentals</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="brand">Coastline Rentals</div>
+    <div class="card">
+      <h2>Sign in</h2>
+      <form id="login">
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="username">
+        <label for="password">Password</label>
+        <input id="password" type="password" required autocomplete="current-password">
+        <p><button type="submit">Sign in</button></p>
+      </form>
+      <a href="/forgot.html" class="muted">Forgot your password?</a>
+      <div id="msg" class="msg"></div>
+    </div>
+  </div>
+  <script src="/js/app.js"></script>
+  <script>
+    document.getElementById("login").addEventListener("submit", async e => {
+      e.preventDefault();
+      try {
+        await api("POST", "/auth/login", { email: email.value, password: password.value });
+        window.location = "/dashboard.html";
+      } catch (err) {
+        showMessage(document.getElementById("msg"), err.message, false);
+      }
+    });
+  </script>
+</body>
+</html>

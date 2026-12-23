@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Choose a new password - Coastline Rentals</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="brand">Coastline Rentals</div>
+    <div class="card">
+      <h2>Choose a new password</h2>
+      <form id="reset">
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+        <label for="code">Reset code</label>
+        <input id="code" inputmode="numeric" maxlength="6" required>
+        <label for="newPassword">New password</label>
+        <input id="newPassword" type="password" minlength="8" required autocomplete="new-password">
+        <p><button type="submit">Update password</button></p>
+      </form>
+      <a href="/login.html" class="muted">Back to sign in</a>
+      <div id="msg" class="msg"></div>
+    </div>
+  </div>
+  <script src="/js/app.js"></script>
+  <script>
+    email.value = new URLSearchParams(location.search).get("email") || "";
+    document.getElementById("reset").addEventListener("submit", async e => {
+      e.preventDefault();
+      try {
+        const res = await api("POST", "/auth/reset", { email: email.value, code: code.value, newPassword: newPassword.value });
+        showMessage(document.getElementById("msg"), res.message, true);
+        setTimeout(() => window.location = "/login.html", 1500);
+      } catch (err) {
+        showMessage(document.getElementById("msg"), err.message, false);
+      }
+    });
+  </script>
+</body>
+</html>
